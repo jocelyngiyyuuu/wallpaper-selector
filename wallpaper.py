@@ -35,13 +35,16 @@ class WallpaperSelector(Gtk.Application):
             orientation=Gtk.Orientation.VERTICAL,
             spacing=12,
         )
+
         main_box.set_margin_top(16)
         main_box.set_margin_bottom(16)
         main_box.set_margin_start(16)
         main_box.set_margin_end(16)
 
         title = Gtk.Label()
-        title.set_markup("<span size='x-large' weight='bold'>Wallpaper Selector</span>")
+        title.set_markup(
+            "<span size='x-large' weight='bold'>Wallpaper Selector</span>"
+        )
         title.set_xalign(0)
 
         subtitle = Gtk.Label(
@@ -70,10 +73,14 @@ class WallpaperSelector(Gtk.Application):
         window.set_child(main_box)
 
         self.load_wallpapers()
+
         window.present()
 
     def load_wallpapers(self):
-        WALLPAPER_FOLDER.mkdir(parents=True, exist_ok=True)
+        WALLPAPER_FOLDER.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
 
         images = sorted(
             file
@@ -89,6 +96,7 @@ class WallpaperSelector(Gtk.Application):
                     f"Hãy thêm ảnh vào:\n{WALLPAPER_FOLDER}"
                 )
             )
+
             label.set_margin_top(40)
             self.grid.append(label)
             return
@@ -121,16 +129,24 @@ class WallpaperSelector(Gtk.Application):
             card_box.append(picture)
 
         except Exception as error:
-            error_label = Gtk.Label(label="Không đọc được ảnh")
+            error_label = Gtk.Label(
+                label="Không đọc được ảnh"
+            )
+
             error_label.set_size_request(220, 130)
             card_box.append(error_label)
+
             print(f"Lỗi đọc {image_path}: {error}")
 
-        filename = Gtk.Label(label=image_path.name)
+        filename = Gtk.Label(
+            label=image_path.name
+        )
+
         filename.set_ellipsize(3)
         filename.set_max_width_chars(25)
 
         card_box.append(filename)
+
         button.set_child(card_box)
 
         button.connect(
@@ -141,7 +157,11 @@ class WallpaperSelector(Gtk.Application):
 
         return button
 
-    def set_wallpaper(self, button, image_path: Path):
+    def set_wallpaper(
+        self,
+        button: Gtk.Button,
+        image_path: Path,
+    ):
         uri = image_path.resolve().as_uri()
 
         commands = [
@@ -168,11 +188,10 @@ class WallpaperSelector(Gtk.Application):
                     check=True,
                 )
 
-            button.set_tooltip_text(
-                f"Đã đặt: {image_path.name}"
-            )
-
             print(f"Đã đổi hình nền: {image_path}")
+
+            # Đổi hình nền xong thì tự đóng chương trình
+            self.quit()
 
         except subprocess.CalledProcessError as error:
             print(f"Không thể đổi hình nền: {error}")
