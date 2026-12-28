@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from pathlib import Path
+import os
 import subprocess
 
 import gi
@@ -17,6 +18,47 @@ SUPPORTED_EXTENSIONS = {
     ".png",
     ".webp",
 }
+
+
+BINARY = Path(__file__).resolve().parent / "rust/target/release/gallery-list"
+
+
+def _small_gallery(folder):
+    entries = []
+    with os.scandir(folder) as scan:
+        for entry in scan:
+            if len(entries) == 255:
+                return None
+            entries.append(entry)
+    images = []
+    for entry in entries:
+        if Path(entry.name).suffix.lower() not in SUPPORTED_EXTENSIONS:
+            continue
+        try:
+            if entry.is_file():
+                images.append(entry.name)
+        except OSError:
+            continue
+    return [folder / name for name in sorted(images)]
+
+
+def list_images(folder, *, native=None):
+    """Explicit True requires Rust for parity tests. Auto mode can fall back."""
+    if native is True or (native is None and os.getenv("WALLPAPER_RUST", "1") == "1"):
+        if native is None:
+            small = _small_gallery(folder)
+            if small is not None:
+                return small
+        try:
+            raw = subprocess.check_output(
+                [BINARY, folder, *SUPPORTED_EXTENSIONS], timeout=15, stderr=subprocess.DEVNULL
+            )
+            return [folder / name for name in raw.decode().split("\0") if name]
+        except (OSError, subprocess.SubprocessError, UnicodeError):
+            if native is True:
+                raise
+    return sorted(file for file in folder.iterdir()
+                  if file.is_file() and file.suffix.lower() in SUPPORTED_EXTENSIONS)
 
 
 class WallpaperSelector(Gtk.Application):
@@ -82,12 +124,7 @@ class WallpaperSelector(Gtk.Application):
             exist_ok=True,
         )
 
-        images = sorted(
-            file
-            for file in WALLPAPER_FOLDER.iterdir()
-            if file.is_file()
-            and file.suffix.lower() in SUPPORTED_EXTENSIONS
-        )
+        images = list_images(WALLPAPER_FOLDER)
 
         if not images:
             label = Gtk.Label(
